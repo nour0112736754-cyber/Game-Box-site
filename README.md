@@ -2,7 +2,7 @@
 
 A bilingual, static game catalogue published with GitHub Pages. Game pages link directly to official publishers.
 
-## Download click backend
+## Download activity backend
 
 Analytics uses Cloudflare D1 through a deployed Cloudflare Worker. The database is named `gamebox-analytics`; the click table and indexes are installed, and the Worker is bound using `DB`.
 

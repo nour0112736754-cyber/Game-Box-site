@@ -1,6 +1,6 @@
 # Improvements in this package
 
-- Reworked the private analytics report with 7, 30, and 90-day views, previous-period comparison, daily averages, and period-specific game rankings. Labels describe download-button activity and clarify that a button selection does not prove a file finished downloading.
+- Rebuilt the private analytics dashboard with a clearer hierarchy, 7/30/90-day selection, previous-period comparison, daily averages, and a ranked game table tied to the selected period. It describes recorded selections of official download buttons and clarifies that they do not prove a file finished downloading.
 
 - Changed the home-page section title to "Editor picks this week" because the list is curated, not a live download ranking.
 - Added a four-second same-tab de-duplication window for accidental repeated clicks.
