@@ -1,5 +1,7 @@
 # Improvements in this package
 
+- Reworked the private analytics report with 7, 30, and 90-day views, previous-period comparison, daily averages, and period-specific game rankings. Labels describe download-button activity and clarify that a button selection does not prove a file finished downloading.
+
 - Changed the home-page section title to "Editor picks this week" because the list is curated, not a live download ranking.
 - Added a four-second same-tab de-duplication window for accidental repeated clicks.
 - Added Cloudflare Worker rate-limit bindings: 30 download-click requests/minute and 5 dashboard login attempts/minute per client key. The approximate limiter key is a SHA-256 digest of the client IP; raw IP addresses are not written to D1.
