@@ -156,12 +156,12 @@ function dashboardPage() {
   <title>إحصائيات GAME BOX</title>
   <style>
     :root {
-      font-family: Inter, "Segoe UI", system-ui, sans-serif;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
       color-scheme: light;
-      --bg: #eef2fb; --surface: #fff; --surface2: #f4f6fc;
-      --text: #17243f; --muted: #71809a; --border: #e1e7f2;
-      --accent: #7461e9; --cyan: #279eb7; --green: #08a781;
-      --orange: #ea9b42; --red: #c13d58; --shadow: #27395812;
+      --bg: #f4f6fb; --surface: #fff; --surface2: #f7f8fc;
+      --text: #18243b; --muted: #596780; --border: #d9e1ef;
+      --accent: #6748e8; --cyan: #168da5; --green: #078565;
+      --orange: #bd6a19; --red: #b52f4b; --shadow: #2739580d;
     }
     :root[data-theme="dark"] {
       color-scheme: dark;
@@ -171,15 +171,15 @@ function dashboardPage() {
       --orange: #f2b35c; --red: #ff8192; --shadow: #0003;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; color: var(--text); background: var(--bg); }
+    body { margin: 0; min-height: 100vh; color: var(--text); background: var(--bg); background-image: none; }
     header {
-      min-height: 78px; padding: 12px max(22px, calc((100% - 1180px) / 2));
+      min-height: 78px; padding: 12px max(22px, calc((100% - 1180px) / 2)); direction: ltr;
       display: flex; align-items: center; justify-content: space-between; gap: 16px;
       color: #fff; background: #141e39; box-shadow: 0 8px 26px #18254425;
     }
     .brand { color: #fff; font-size: 21px; font-weight: 900; letter-spacing: .05em; text-decoration: none; white-space: nowrap; }
     .brand span { color: #70e0d0; }
-    .actions { display: flex; align-items: center; gap: 8px; }
+    .actions { display: flex; align-items: center; gap: 8px; direction: rtl; }
     button, select { font: inherit; }
     .action { min-height: 40px; padding: 8px 12px; border: 1px solid #ffffff35; border-radius: 10px; color: #edf2ff; background: #ffffff10; cursor: pointer; }
     .action:hover { border-color: #70e0d0; }
@@ -200,17 +200,18 @@ function dashboardPage() {
     .status.error { color: var(--red); }
     .metrics { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
     .metric-card { min-width: 0; padding: 15px 16px 14px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); box-shadow: 0 8px 24px var(--shadow); }
-    .metric-label { display: block; min-height: 34px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .metric-label { display: block; min-height: 34px; color: var(--muted); font-size: 13px; font-weight: 600; line-height: 1.6; }
     .metric-value { display: block; margin-top: 3px; color: var(--text); font-size: clamp(23px, 2.4vw, 32px); font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
     .metric-card:nth-child(2) .metric-value { color: var(--accent); }
     .metric-card:nth-child(3) .metric-value, .metric-change.positive { color: var(--green); }
     .metric-change.negative { color: var(--red); }
+    .metric-change { direction: ltr; unicode-bidi: isolate; text-align: right; }
     .metric-card:nth-child(4) .metric-value { color: var(--orange); }
     .metric-card:nth-child(5) .metric-value { color: var(--cyan); }
-    .metric-context { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .metric-context { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; line-height: 1.6; }
     .panel { min-width: 0; margin-top: 16px; padding: 20px; border: 1px solid var(--border); border-radius: 17px; background: var(--surface); box-shadow: 0 8px 24px var(--shadow); }
     .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 13px; }
-    .panel-title { margin: 0; font-size: 18px; font-weight: 750; }
+    .panel-title { margin: 0; font-size: 19px; font-weight: 750; }
     .panel-subtitle { margin: 3px 0 0; color: var(--muted); font-size: 11px; }
     .today { padding: 8px 12px; border-radius: 10px; color: var(--muted); background: var(--surface2); font-size: 11px; line-height: 1.6; text-align: start; }
     .today strong { color: var(--text); }
@@ -218,6 +219,7 @@ function dashboardPage() {
     .chart { height: 310px; min-width: 620px; }
     .chart svg { display: block; width: 100%; height: 100%; }
     .gridline { stroke: var(--border); stroke-width: 1; }
+    .chart-empty { fill: var(--muted); font: 600 14px "Segoe UI", Tahoma, sans-serif; }
     .bar { fill: var(--accent); opacity: .94; }
     .bar.today-bar { fill: var(--green); }
     .value { fill: var(--text); font: 700 12px system-ui, sans-serif; }
@@ -244,9 +246,9 @@ function dashboardPage() {
     .donut-total { display: block; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
     .donut-caption { display: block; color: var(--muted); font-size: 10px; }
     .legend { display: grid; gap: 11px; min-width: 0; }
-    .legend-row { display: grid; grid-template-columns: 9px minmax(0, 1fr) auto; align-items: center; gap: 7px; font-size: 10px; }
+    .legend-row { display: grid; grid-template-columns: 9px minmax(0, 1fr) auto; align-items: center; gap: 7px; font-size: 12px; }
     .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
-    .legend-name { overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
+    .legend-name { overflow: hidden; color: var(--text); text-overflow: ellipsis; white-space: nowrap; }
     .legend-value { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
     [hidden] { display: none !important; }
     @media (max-width: 900px) { .metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); } .lower-grid { grid-template-columns: 1fr; } }
@@ -327,16 +329,16 @@ function dashboardPage() {
 </main>
 <script>
   const root=document.documentElement,langButton=document.getElementById("language"),themeButton=document.getElementById("theme"),periodSelect=document.getElementById("period"),statusBox=document.getElementById("status");let report=null;
-  const isAr=()=>root.lang==="ar",fmt=()=>new Intl.NumberFormat(isAr()?"ar-EG":"en-US"),tx=(en,ar)=>isAr()?ar:en;
+  const isAr=()=>root.lang==="ar",fmt=()=>new Intl.NumberFormat("en-US"),tx=(en,ar)=>isAr()?ar:en;
   function setLang(lang){root.lang=lang;root.dir=lang==="ar"?"rtl":"ltr";document.querySelectorAll("[data-en][data-ar]").forEach(el=>{el.textContent=el.dataset[lang]});langButton.textContent=lang==="ar"?"English":"العربية";periodSelect.setAttribute("aria-label",lang==="ar"?"الفترة الزمنية":"Reporting period");if(report)render(report);try{localStorage.setItem("gamebox-dashboard-language",lang)}catch(_){}}
   try{setLang(localStorage.getItem("gamebox-dashboard-language")==="en"?"en":"ar");if(localStorage.getItem("gamebox-dashboard-theme")==="light")root.dataset.theme="light"}catch(_){}
   function updateThemeButton(){const light=root.dataset.theme==="light";themeButton.textContent=light?"☾":"☀";themeButton.setAttribute("aria-label",isAr()?(light?"التبديل إلى الوضع الداكن":"التبديل إلى الوضع الفاتح"):(light?"Switch to dark mode":"Switch to light mode"))}
   updateThemeButton();themeButton.addEventListener("click",()=>{root.dataset.theme=root.dataset.theme==="light"?"dark":"light";try{localStorage.setItem("gamebox-dashboard-theme",root.dataset.theme)}catch(_){}updateThemeButton()});langButton.addEventListener("click",()=>setLang(isAr()?"en":"ar"));
   function pretty(id){return String(id||"").split("-").map(word=>word.length<=2?word.toUpperCase():word[0].toUpperCase()+word.slice(1)).join(" ")}
   function setStatus(message,error){statusBox.textContent=message;statusBox.classList.toggle("error",Boolean(error))}
-  function render(data){report=data;const number=fmt(),periodName=tx("Last ","آخر ")+number.format(data.days)+tx(" days"," يومًا");document.getElementById("total").textContent=number.format(data.totalClicks);document.getElementById("periodTotal").textContent=number.format(data.periodClicks);document.getElementById("periodLabel").textContent=tx("Downloads · ","تنزيلات · ")+periodName;document.getElementById("periodContext").textContent=tx("Compared with the previous ","مقارنة بآخر ")+number.format(data.days)+tx(" days"," يومًا");document.getElementById("rangeKicker").textContent=periodName;document.getElementById("average").textContent=new Intl.NumberFormat(isAr()?"ar-EG":"en-US",{maximumFractionDigits:1}).format(data.periodClicks/data.days);document.getElementById("active").textContent=number.format(data.activeGames);document.getElementById("activeContext").textContent=tx("During the selected period","خلال الفترة المختارة");const change=document.getElementById("change"),changeContext=document.getElementById("changeContext");if(data.previousClicks===0){change.textContent=data.periodClicks?tx("New activity","نشاط جديد"):tx("No change","لا تغيير");change.className="metric-value metric-change"}else{const percent=((data.periodClicks-data.previousClicks)/data.previousClicks)*100;change.textContent=(percent>0?"+":"")+new Intl.NumberFormat(isAr()?"ar-EG":"en-US",{maximumFractionDigits:1}).format(percent)+"%";change.className="metric-value metric-change "+(percent>0?"positive":percent<0?"negative":"")}changeContext.textContent=tx("Previous period: ","الفترة السابقة: ")+number.format(data.previousClicks)+tx(" download starts"," عملية بدء تنزيل");
+  function render(data){report=data;const number=fmt(),periodName=tx("Last ","آخر ")+number.format(data.days)+tx(" days"," يومًا");document.getElementById("total").textContent=number.format(data.totalClicks);document.getElementById("periodTotal").textContent=number.format(data.periodClicks);document.getElementById("periodLabel").textContent=tx("Downloads · ","تنزيلات · ")+periodName;document.getElementById("periodContext").textContent=tx("Compared with the previous ","مقارنة بآخر ")+number.format(data.days)+tx(" days"," يومًا");document.getElementById("rangeKicker").textContent=periodName;document.getElementById("average").textContent=new Intl.NumberFormat("en-US",{maximumFractionDigits:1}).format(data.periodClicks/data.days);document.getElementById("active").textContent=number.format(data.activeGames);document.getElementById("activeContext").textContent=tx("During the selected period","خلال الفترة المختارة");const change=document.getElementById("change"),changeContext=document.getElementById("changeContext");if(data.previousClicks===0){change.textContent=data.periodClicks?tx("New activity","نشاط جديد"):tx("No change","لا تغيير");change.className="metric-value metric-change"}else{const percent=((data.periodClicks-data.previousClicks)/data.previousClicks)*100;change.textContent=(percent>0?"+":"")+new Intl.NumberFormat("en-US",{maximumFractionDigits:1}).format(percent)+"%";change.className="metric-value metric-change "+(percent>0?"positive":percent<0?"negative":"")}changeContext.textContent=tx("Previous period: ","الفترة السابقة: ")+number.format(data.previousClicks)+tx(" download starts"," عملية بدء تنزيل");
     const date=new Date(data.today+"T00:00:00Z"),fullDate=new Intl.DateTimeFormat(isAr()?"ar-EG":"en-US",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}).format(date);document.getElementById("todaySummary").innerHTML="<strong>"+tx("Today","اليوم")+"</strong> · "+fullDate+" · "+number.format(data.todayClicks)+" "+tx("download starts","عملية بدء تنزيل")+" · "+tx("Cairo time","توقيت القاهرة");
-    const points=data.daily,max=Math.max(1,...points.map(point=>point.clicks)),width=Math.max(760,points.length*(points.length>14?24:90)),height=310,left=34,right=16,top=24,bottom=64,plotHeight=height-top-bottom,plotWidth=width-left-right,slot=plotWidth/Math.max(points.length,1),barWidth=Math.min(48,slot*.58);const bars=points.map((point,index)=>{const dayDate=new Date(point.day+"T00:00:00Z"),x=left+index*slot+(slot-barWidth)/2,barHeight=point.clicks?(point.clicks/max)*plotHeight:2,y=top+plotHeight-barHeight,isToday=point.day===data.today,locale=isAr()?"ar-EG":"en-US",weekday=new Intl.DateTimeFormat(locale,{weekday:"short",timeZone:"UTC"}).format(dayDate),shortDate=new Intl.DateTimeFormat(locale,{day:"2-digit",month:"short",timeZone:"UTC"}).format(dayDate),exactDate=new Intl.DateTimeFormat(locale,{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}).format(dayDate),title=exactDate+": "+number.format(point.clicks)+" "+tx("download starts","عملية بدء تنزيل"),showLabel=points.length<=14||index%(points.length>45?14:7)===0||index===points.length-1;return '<g><rect class="bar'+(isToday?" today-bar":"")+'" x="'+x+'" y="'+y+'" width="'+barWidth+'" height="'+barHeight+'" rx="6"><title>'+title+'</title></rect>'+(points.length<=14?'<text class="value" x="'+(x+barWidth/2)+'" y="'+Math.max(16,y-8)+'" text-anchor="middle">'+number.format(point.clicks)+'</text>':'')+(showLabel?'<text class="weekday" x="'+(x+barWidth/2)+'" y="'+(height-32)+'" text-anchor="middle">'+weekday+'</text>':'')+(showLabel?'<text class="date" x="'+(x+barWidth/2)+'" y="'+(height-10)+'" text-anchor="middle">'+shortDate+'</text>':'')+'</g>'}).join("");const grid=[0,1,2,3].map(step=>{const y=top+(plotHeight*step)/3;return '<line class="gridline" x1="'+left+'" y1="'+y+'" x2="'+(width-right)+'" y2="'+y+'"/>'}).join("");const chart=document.getElementById("chart");chart.style.minWidth=width+"px";chart.innerHTML='<svg viewBox="0 0 '+width+' '+height+'" role="img" aria-label="'+tx("Daily download activity for the last ","نشاط التنزيل اليومي خلال آخر ")+data.days+tx(" days"," يومًا")+'">'+grid+bars+'</svg>';
+    const points=data.daily,max=Math.max(1,...points.map(point=>point.clicks)),width=Math.max(760,points.length*(points.length>14?24:90)),height=310,left=34,right=16,top=24,bottom=64,plotHeight=height-top-bottom,plotWidth=width-left-right,slot=plotWidth/Math.max(points.length,1),barWidth=Math.min(48,slot*.58);const bars=points.map((point,index)=>{const dayDate=new Date(point.day+"T00:00:00Z"),x=left+index*slot+(slot-barWidth)/2,barHeight=point.clicks?(point.clicks/max)*plotHeight:0,y=top+plotHeight-barHeight,isToday=point.day===data.today,locale=isAr()?"ar-EG":"en-US",weekday=new Intl.DateTimeFormat(locale,{weekday:"short",timeZone:"UTC"}).format(dayDate),shortDate=new Intl.DateTimeFormat(locale,{day:"2-digit",month:"short",timeZone:"UTC"}).format(dayDate),exactDate=new Intl.DateTimeFormat(locale,{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}).format(dayDate),title=exactDate+": "+number.format(point.clicks)+" "+tx("download starts","عملية بدء تنزيل"),showLabel=points.length<=14||index%(points.length>45?14:7)===0||index===points.length-1;return '<g><rect class="bar'+(isToday?" today-bar":"")+'" x="'+x+'" y="'+y+'" width="'+barWidth+'" height="'+barHeight+'" rx="6"><title>'+title+'</title></rect>'+(points.length<=14&&point.clicks>0?'<text class="value" x="'+(x+barWidth/2)+'" y="'+Math.max(16,y-8)+'" text-anchor="middle">'+number.format(point.clicks)+'</text>':'')+(showLabel?'<text class="weekday" x="'+(x+barWidth/2)+'" y="'+(height-32)+'" text-anchor="middle">'+weekday+'</text>':'')+(showLabel?'<text class="date" x="'+(x+barWidth/2)+'" y="'+(height-10)+'" text-anchor="middle">'+shortDate+'</text>':'')+'</g>'}).join("");const grid=[0,1,2,3].map(step=>{const y=top+(plotHeight*step)/3;return '<line class="gridline" x1="'+left+'" y1="'+y+'" x2="'+(width-right)+'" y2="'+y+'"/>'}).join("");const chart=document.getElementById("chart");chart.style.minWidth=width+"px";const emptyMessage=points.every(point=>point.clicks===0)?'<text class="chart-empty" x="'+(width/2)+'" y="'+(top+plotHeight/2)+'" text-anchor="middle">'+tx("No download activity in this period","لا يوجد نشاط تنزيل خلال هذه الفترة")+'</text>':'';chart.innerHTML='<svg viewBox="0 0 '+width+' '+height+'" role="img" aria-label="'+tx("Daily download activity for the last ","نشاط التنزيل اليومي خلال آخر ")+data.days+tx(" days"," يومًا")+'">'+grid+emptyMessage+bars+'</svg>';
     const ranking=data.ranking,maxRank=Math.max(1,...ranking.map(item=>item.clicks));document.getElementById("ranking").innerHTML=ranking.length?ranking.map((item,index)=>'<div class="rank-row"><div class="rank-game"><span class="rank-number">'+(index+1)+'</span><span class="game">'+pretty(item.gameId)+'</span></div><span class="track" role="meter" aria-label="'+tx("Share of top game","مقارنة بالأعلى")+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round((item.clicks/maxRank)*100)+'"><span class="fill" style="width:'+Math.max(2,(item.clicks/maxRank)*100)+'%"></span></span><span class="count">'+number.format(item.clicks)+'</span></div>').join(""):'<p class="empty">'+tx("No download activity has been recorded for this period yet.","لا يوجد نشاط تنزيل مسجل خلال هذه الفترة حتى الآن.")+'</p>';
     renderDistribution(data, number);
   }
@@ -576,7 +578,7 @@ export default {
       try {
         return new Response(
           JSON.stringify(
-            await dashboardData(env, url.searchParams.get("days")),
+            await dashboardData(env, Number(url.searchParams.get("days") || 7)),
           ),
           {
             headers: {
