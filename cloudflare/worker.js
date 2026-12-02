@@ -1,7 +1,7 @@
 const ALLOWED_ORIGINS = new Set([
   "https://nour0112736754-cyber.github.io",
   "http://localhost:8000",
-  "http://127.0.0.1:8000"
+  "http://127.0.0.1:8000",
 ]);
 const SESSION_COOKIE = "gb_dashboard_session";
 const SESSION_SECONDS = 8 * 60 * 60;
@@ -9,10 +9,21 @@ const encoder = new TextEncoder();
 
 function cairoDay(offset = 0) {
   const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit"
+    timeZone: "Africa/Cairo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
   }).formatToParts(new Date());
-  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-  const date = new Date(Date.UTC(Number(values.year), Number(values.month) - 1, Number(values.day) - offset));
+  const values = Object.fromEntries(
+    parts.map((part) => [part.type, part.value]),
+  );
+  const date = new Date(
+    Date.UTC(
+      Number(values.year),
+      Number(values.month) - 1,
+      Number(values.day) - offset,
+    ),
+  );
   return date.toISOString().slice(0, 10);
 }
 
@@ -23,14 +34,17 @@ function corsHeaders(origin) {
     "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
     "Access-Control-Max-Age": "86400",
-    "Vary": "Origin"
+    Vary: "Origin",
   };
 }
 
 function json(body, status, origin) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders(origin), "Content-Type": "application/json; charset=utf-8" }
+    headers: {
+      ...corsHeaders(origin),
+      "Content-Type": "application/json; charset=utf-8",
+    },
   });
 }
 
@@ -42,23 +56,35 @@ function securePage(body, extraHeaders = {}) {
       "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": "no-referrer",
       "X-Frame-Options": "DENY",
-      "Content-Security-Policy": "default-src 'none'; connect-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
-      ...extraHeaders
-    }
+      "Content-Security-Policy":
+        "default-src 'none'; connect-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+      ...extraHeaders,
+    },
   });
 }
 
 function base64Url(bytes) {
   let binary = "";
   for (const byte of new Uint8Array(bytes)) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+  return btoa(binary)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/g, "");
 }
 
 async function signSession(expiry, password) {
   const key = await crypto.subtle.importKey(
-    "raw", encoder.encode(password), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+    "raw",
+    encoder.encode(password),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
   );
-  const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(expiry));
+  const signature = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    encoder.encode(expiry),
+  );
   return `${expiry}.${base64Url(signature)}`;
 }
 
@@ -75,7 +101,10 @@ function constantTimeEqual(left, right) {
 
 async function checkRateLimit(binding, request, scope) {
   const clientAddress = request.headers.get("CF-Connecting-IP") || "local";
-  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(clientAddress));
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    encoder.encode(clientAddress),
+  );
   const key = `${scope}:${base64Url(digest)}`;
   try {
     const result = await binding.limit({ key });
@@ -88,14 +117,23 @@ async function checkRateLimit(binding, request, scope) {
 function readCookie(request, name) {
   const cookieHeader = request.headers.get("Cookie") || "";
   const prefix = `${name}=`;
-  const cookie = cookieHeader.split(";").map((part) => part.trim()).find((part) => part.startsWith(prefix));
+  const cookie = cookieHeader
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(prefix));
   return cookie ? decodeURIComponent(cookie.slice(prefix.length)) : "";
 }
 
 async function hasDashboardSession(request, password) {
   const token = readCookie(request, SESSION_COOKIE);
   const [expiry, signature, extra] = token.split(".");
-  if (!expiry || !signature || extra || !/^\d+$/.test(expiry) || Number(expiry) < Math.floor(Date.now() / 1000)) {
+  if (
+    !expiry ||
+    !signature ||
+    extra ||
+    !/^\d+$/.test(expiry) ||
+    Number(expiry) < Math.floor(Date.now() / 1000)
+  ) {
     return false;
   }
   const expected = await signSession(expiry, password);
@@ -167,31 +205,46 @@ function dashboardPage() {
 </body></html>`;
 }
 function redirect(request, path, headers = {}) {
-  return new Response(null, { status: 303, headers: { Location: new URL(path, request.url).href, ...headers } });
+  return new Response(null, {
+    status: 303,
+    headers: { Location: new URL(path, request.url).href, ...headers },
+  });
 }
 
 async function dashboardData(env, requestedDays = 7) {
-  const days = [7, 30, 90].includes(Number(requestedDays)) ? Number(requestedDays) : 7;
+  const days = [7, 30, 90].includes(Number(requestedDays))
+    ? Number(requestedDays)
+    : 7;
   const totals = await env.DB.prepare(
-    "SELECT COUNT(*) AS total_clicks, COUNT(DISTINCT game_id) AS active_games FROM game_download_clicks"
+    "SELECT COUNT(*) AS total_clicks, COUNT(DISTINCT game_id) AS active_games FROM game_download_clicks",
   ).first();
   const today = cairoDay();
   const startDay = cairoDay(days - 1);
   const previousEnd = cairoDay(days);
-  const previousStart = cairoDay((days * 2) - 1);
+  const previousStart = cairoDay(days * 2 - 1);
   const periodTotals = await env.DB.prepare(
-    "SELECT COUNT(*) AS total_clicks, COUNT(DISTINCT game_id) AS active_games FROM game_download_clicks WHERE click_day >= ? AND click_day <= ?"
-  ).bind(startDay, today).first();
+    "SELECT COUNT(*) AS total_clicks, COUNT(DISTINCT game_id) AS active_games FROM game_download_clicks WHERE click_day >= ? AND click_day <= ?",
+  )
+    .bind(startDay, today)
+    .first();
   const previousTotals = await env.DB.prepare(
-    "SELECT COUNT(*) AS total_clicks FROM game_download_clicks WHERE click_day >= ? AND click_day <= ?"
-  ).bind(previousStart, previousEnd).first();
+    "SELECT COUNT(*) AS total_clicks FROM game_download_clicks WHERE click_day >= ? AND click_day <= ?",
+  )
+    .bind(previousStart, previousEnd)
+    .first();
   const dailyRows = await env.DB.prepare(
-    "SELECT click_day AS day, COUNT(*) AS clicks FROM game_download_clicks WHERE click_day >= ? AND click_day <= ? GROUP BY click_day ORDER BY click_day"
-  ).bind(startDay, today).all();
+    "SELECT click_day AS day, COUNT(*) AS clicks FROM game_download_clicks WHERE click_day >= ? AND click_day <= ? GROUP BY click_day ORDER BY click_day",
+  )
+    .bind(startDay, today)
+    .all();
   const rankingRows = await env.DB.prepare(
-    "SELECT game_id, COUNT(*) AS clicks FROM game_download_clicks WHERE click_day >= ? AND click_day <= ? GROUP BY game_id ORDER BY clicks DESC, game_id ASC LIMIT 10"
-  ).bind(startDay, today).all();
-  const dailyMap = new Map((dailyRows.results || []).map((row) => [row.day, Number(row.clicks) || 0]));
+    "SELECT game_id, COUNT(*) AS clicks FROM game_download_clicks WHERE click_day >= ? AND click_day <= ? GROUP BY game_id ORDER BY clicks DESC, game_id ASC LIMIT 10",
+  )
+    .bind(startDay, today)
+    .all();
+  const dailyMap = new Map(
+    (dailyRows.results || []).map((row) => [row.day, Number(row.clicks) || 0]),
+  );
   const daily = [];
   const todayUtc = new Date(`${today}T00:00:00Z`);
   for (let offset = days - 1; offset >= 0; offset--) {
@@ -210,7 +263,10 @@ async function dashboardData(env, requestedDays = 7) {
     periodClicks: Number(periodTotals?.total_clicks) || 0,
     previousClicks: Number(previousTotals?.total_clicks) || 0,
     daily,
-    ranking: (rankingRows.results || []).map((row) => ({ gameId: row.game_id, clicks: Number(row.clicks) || 0 }))
+    ranking: (rankingRows.results || []).map((row) => ({
+      gameId: row.game_id,
+      clicks: Number(row.clicks) || 0,
+    })),
   };
 }
 
@@ -227,16 +283,37 @@ export default {
     }
 
     if (url.pathname === "/dashboard" || url.pathname === "/dashboard/") {
-      if (!env.DASHBOARD_PASSWORD) return securePage("Dashboard password is not configured. Set the DASHBOARD_PASSWORD Worker secret.", { "Content-Type": "text/plain; charset=utf-8" });
-      if (request.method !== "GET") return new Response("Method not allowed", { status: 405 });
-      const authenticated = await hasDashboardSession(request, env.DASHBOARD_PASSWORD);
+      if (!env.DASHBOARD_PASSWORD)
+        return securePage(
+          "Dashboard password is not configured. Set the DASHBOARD_PASSWORD Worker secret.",
+          { "Content-Type": "text/plain; charset=utf-8" },
+        );
+      if (request.method !== "GET")
+        return new Response("Method not allowed", { status: 405 });
+      const authenticated = await hasDashboardSession(
+        request,
+        env.DASHBOARD_PASSWORD,
+      );
       return securePage(authenticated ? dashboardPage() : loginPage());
     }
     if (url.pathname === "/dashboard/login" && request.method === "POST") {
-      if (!env.DASHBOARD_PASSWORD) return new Response("Dashboard password is not configured.", { status: 503 });
-      if (!env.LOGIN_RATE_LIMITER) return new Response("Login rate limiting is not configured.", { status: 503 });
-      const loginLimit = await checkRateLimit(env.LOGIN_RATE_LIMITER, request, "dashboard-login");
-      if (!loginLimit.available) return new Response("Login rate limiting is temporarily unavailable.", { status: 503 });
+      if (!env.DASHBOARD_PASSWORD)
+        return new Response("Dashboard password is not configured.", {
+          status: 503,
+        });
+      if (!env.LOGIN_RATE_LIMITER)
+        return new Response("Login rate limiting is not configured.", {
+          status: 503,
+        });
+      const loginLimit = await checkRateLimit(
+        env.LOGIN_RATE_LIMITER,
+        request,
+        "dashboard-login",
+      );
+      if (!loginLimit.available)
+        return new Response("Login rate limiting is temporarily unavailable.", {
+          status: 503,
+        });
       if (!loginLimit.success) {
         return new Response(loginPage(true, true), {
           status: 429,
@@ -247,46 +324,83 @@ export default {
             "X-Content-Type-Options": "nosniff",
             "Referrer-Policy": "no-referrer",
             "X-Frame-Options": "DENY",
-            "Content-Security-Policy": "default-src 'none'; connect-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
-          }
+            "Content-Security-Policy":
+              "default-src 'none'; connect-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+          },
         });
       }
       const contentLength = Number(request.headers.get("Content-Length") || 0);
-      if (contentLength > 4096) return new Response("Request too large", { status: 413, headers: { "Cache-Control": "no-store" } });
+      if (contentLength > 4096)
+        return new Response("Request too large", {
+          status: 413,
+          headers: { "Cache-Control": "no-store" },
+        });
       let form;
-      try { form = await request.formData(); }
-      catch { return securePage(loginPage(true), { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }); }
+      try {
+        form = await request.formData();
+      } catch {
+        return securePage(loginPage(true), {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "no-store",
+        });
+      }
       const submitted = String(form.get("password") || "");
-      if (submitted.length > 256 || !constantTimeEqual(submitted, env.DASHBOARD_PASSWORD)) {
-        return securePage(loginPage(true), { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+      if (
+        submitted.length > 256 ||
+        !constantTimeEqual(submitted, env.DASHBOARD_PASSWORD)
+      ) {
+        return securePage(loginPage(true), {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "no-store",
+        });
       }
       const expiry = String(Math.floor(Date.now() / 1000) + SESSION_SECONDS);
       const token = await signSession(expiry, env.DASHBOARD_PASSWORD);
       return redirect(request, "/dashboard", {
-        "Set-Cookie": `${SESSION_COOKIE}=${encodeURIComponent(token)}; Max-Age=${SESSION_SECONDS}; Path=/; HttpOnly; Secure; SameSite=Strict`
+        "Set-Cookie": `${SESSION_COOKIE}=${encodeURIComponent(token)}; Max-Age=${SESSION_SECONDS}; Path=/; HttpOnly; Secure; SameSite=Strict`,
       });
     }
     if (url.pathname === "/dashboard/logout" && request.method === "POST") {
       return redirect(request, "/dashboard", {
-        "Set-Cookie": `${SESSION_COOKIE}=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Strict`
+        "Set-Cookie": `${SESSION_COOKIE}=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Strict`,
       });
     }
     if (url.pathname === "/dashboard/data" && request.method === "GET") {
-      if (!env.DASHBOARD_PASSWORD || !(await hasDashboardSession(request, env.DASHBOARD_PASSWORD))) {
+      if (
+        !env.DASHBOARD_PASSWORD ||
+        !(await hasDashboardSession(request, env.DASHBOARD_PASSWORD))
+      ) {
         return new Response(JSON.stringify({ error: "Unauthorized" }), {
           status: 401,
-          headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            "Cache-Control": "no-store",
+          },
         });
       }
       try {
-        return new Response(JSON.stringify(await dashboardData(env, url.searchParams.get("days"))), {
-          headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
-        });
+        return new Response(
+          JSON.stringify(
+            await dashboardData(env, url.searchParams.get("days")),
+          ),
+          {
+            headers: {
+              "Content-Type": "application/json; charset=utf-8",
+              "Cache-Control": "no-store",
+            },
+          },
+        );
       } catch {
-        return new Response(JSON.stringify({ error: "Analytics temporarily unavailable" }), {
-          status: 503,
-          headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
-        });
+        return new Response(
+          JSON.stringify({ error: "Analytics temporarily unavailable" }),
+          {
+            status: 503,
+            headers: {
+              "Content-Type": "application/json; charset=utf-8",
+              "Cache-Control": "no-store",
+            },
+          },
+        );
       }
     }
 
@@ -297,16 +411,36 @@ export default {
       return json({ error: "Origin not allowed" }, 403, origin);
     }
     if (!env.DOWNLOAD_RATE_LIMITER) {
-      return json({ error: "Analytics rate limiting is not configured" }, 503, origin);
+      return json(
+        { error: "Analytics rate limiting is not configured" },
+        503,
+        origin,
+      );
     }
-    const downloadLimit = await checkRateLimit(env.DOWNLOAD_RATE_LIMITER, request, "download-click");
-    if (!downloadLimit.available) return json({ error: "Analytics rate limiting is temporarily unavailable" }, 503, origin);
+    const downloadLimit = await checkRateLimit(
+      env.DOWNLOAD_RATE_LIMITER,
+      request,
+      "download-click",
+    );
+    if (!downloadLimit.available)
+      return json(
+        { error: "Analytics rate limiting is temporarily unavailable" },
+        503,
+        origin,
+      );
     if (!downloadLimit.success) {
-      return json({ error: "Too many clicks. Try again shortly." }, 429, origin);
+      return json(
+        { error: "Too many clicks. Try again shortly." },
+        429,
+        origin,
+      );
     }
     let payload;
-    try { payload = await request.json(); }
-    catch { return json({ error: "Invalid JSON" }, 400, origin); }
+    try {
+      payload = await request.json();
+    } catch {
+      return json({ error: "Invalid JSON" }, 400, origin);
+    }
 
     const gameId = typeof payload?.gameId === "string" ? payload.gameId : "";
     if (!/^[a-z0-9-]{1,80}$/.test(gameId)) {
@@ -314,11 +448,13 @@ export default {
     }
     try {
       await env.DB.prepare(
-        "INSERT INTO game_download_clicks (game_id, click_day) VALUES (?, ?)"
-      ).bind(gameId, cairoDay()).run();
+        "INSERT INTO game_download_clicks (game_id, click_day) VALUES (?, ?)",
+      )
+        .bind(gameId, cairoDay())
+        .run();
       return json({ ok: true }, 201, origin);
     } catch {
       return json({ error: "Analytics temporarily unavailable" }, 503, origin);
     }
-  }
+  },
 };
